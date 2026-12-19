@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>كشف كسور معصم الأطفال بالأشعة السينية — عرض بحثي</title>
-<meta name="description" content="عرض بحثي لموديل YOLOv10 يكشف الكسور في صور أشعة معصم الأطفال، مدرَّب على مجموعة GRAZPEDWRI-DX العامة. ليس أداة تشخيص طبي.">
+<meta name="description" content="عرض بحثي لموديل YOLOv10 يكشف الكسور في صور أشعة معصم الأطفال، مدرَّب على مجموعة GRAZPEDWRI-DX العامة. جرّب صورة داخل الصفحة. ليس أداة تشخيص طبي.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -14,11 +14,15 @@
 tailwind.config = {
   theme: {
     extend: {
-      fontFamily: { sans: ['"IBM Plex Sans Arabic"', 'sans-serif'] },
+      fontFamily: { sans: ['"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'] },
       colors: {
-        ink: '#08131c',
-        ink2: '#0d1f2b',
-        teal: { 300:'#5eead4', 400:'#2dd4bf', 500:'#14b8a6', 600:'#0d9488', 700:'#0f766e' },
+        bg: '#070c12',
+        panel: '#0d141c',
+        panel2: '#101a24',
+        line: 'rgba(255,255,255,.08)',
+        ink: '#e8f0f6',
+        muted: '#93a4b3',
+        teal: { 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e' },
       },
     }
   }
@@ -26,248 +30,341 @@ tailwind.config = {
 </script>
 <style>
   html { scroll-behavior: smooth; }
-  body { font-family: 'IBM Plex Sans Arabic', sans-serif; background: #08131c; color: #e6f1f4; }
-  .grain { background-image: radial-gradient(rgba(94,234,212,.10) 1px, transparent 1px); background-size: 26px 26px; }
-  .glow { background: radial-gradient(60% 60% at 50% 0%, rgba(20,184,166,.28) 0%, rgba(8,19,28,0) 70%); }
-  .card { background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.02)); border: 1px solid rgba(148,214,222,.14); transition: transform .25s ease, border-color .25s ease; }
-  .card:hover { border-color: rgba(45,212,191,.45); transform: translateY(-3px); }
-  .xray-frame { box-shadow: 0 30px 80px -30px rgba(0,0,0,.9), inset 0 0 0 1px rgba(94,234,212,.25); }
+  body { font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; background: #070c12; color: #e8f0f6; }
+  .grain { background-image: radial-gradient(rgba(94,234,212,.09) 1px, transparent 1px); background-size: 28px 28px; }
+  .hero-glow { background: radial-gradient(58% 55% at 50% 0%, rgba(20,184,166,.22) 0%, rgba(7,12,18,0) 72%); }
+  .card { background: linear-gradient(165deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.08); }
+  .card-soft { background: #0d141c; border: 1px solid rgba(255,255,255,.07); }
   .stat-num { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-  .tag { background: rgba(20,184,166,.12); border: 1px solid rgba(45,212,191,.3); color: #99f6e4; }
-  table.metrics th, table.metrics td { padding: .85rem 1rem; }
-  table.metrics tbody tr { border-top: 1px solid rgba(148,214,222,.12); }
-  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  .rise { animation: rise .8s ease both; }
+  .pill { background: rgba(20,184,166,.10); border: 1px solid rgba(45,212,191,.28); color: #99f6e4; }
+  table.nums th, table.nums td { padding: .8rem .9rem; }
+  table.nums tbody tr { border-top: 1px solid rgba(255,255,255,.07); }
+  .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: embed; }
+  .frame-shadow { box-shadow: 0 24px 70px -35px rgba(0,0,0,.95); }
   ::selection { background: #14b8a6; color: #04121a; }
+  .anchor { scroll-margin-top: 88px; }
 </style>
 </head>
 <body class="antialiased">
 
-<header class="sticky top-0 z-50 backdrop-blur-md bg-ink/80 border-b border-white/5">
-  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <span class="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-400/30 grid place-items-center text-teal-300">
-        <i class="fa-solid fa-bone"></i>
-      </span>
+<!-- ===================== NAV ===================== -->
+<header class="sticky top-0 z-50 backdrop-blur-xl bg-bg/80 border-b border-line">
+  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-6">
+    <a href="#top" class="flex items-center gap-2.5 shrink-0">
+      <span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
       <span class="font-semibold tracking-tight">كشف كسور المعصم</span>
-      <span class="hidden sm:inline text-[11px] tag rounded-full px-2 py-0.5">عرض بحثي</span>
-    </div>
-    <nav class="flex items-center gap-6 text-sm text-slate-300">
-      <a href="#classes" class="hidden md:inline hover:text-teal-300 transition">ما يكشفه</a>
-      <a href="#numbers" class="hidden md:inline hover:text-teal-300 transition">الأرقام</a>
-      <a href="#data" class="hidden md:inline hover:text-teal-300 transition">البيانات</a>
-      <a href="#demo-link" class="demo-link rounded-lg bg-teal-500 hover:bg-teal-400 text-ink font-semibold px-4 py-2 transition">
-        <i class="fa-solid fa-arrow-up-right-from-square ml-2"></i>جرّب الديمو
-      </a>
+    </a>
+    <nav class="hidden md:flex items-center gap-7 text-sm text-muted">
+      <a href="#try" class="hover:text-teal-300 transition">التجربة</a>
+      <a href="#how" class="hover:text-teal-300 transition">كيف يعمل</a>
+      <a href="#method" class="hover:text-teal-300 transition">المنهجية</a>
+      <a href="#numbers" class="hover:text-teal-300 transition">الأرقام</a>
+      <a href="#limits" class="hover:text-teal-300 transition">الحدود</a>
     </nav>
+    <a href="#try" class="shrink-0 rounded-lg bg-teal-500 hover:bg-teal-400 text-[#04121a] text-sm font-semibold px-4 py-2 transition">
+      جرّب الصورة
+    </a>
   </div>
 </header>
 
-<section class="relative overflow-hidden">
-  <div class="absolute inset-0 glow"></div>
-  <div class="absolute inset-0 grain opacity-40"></div>
-  <div class="relative max-w-6xl mx-auto px-5 pt-16 pb-20 grid lg:grid-cols-2 gap-12 items-center">
-    <div>
-      <span class="inline-flex items-center gap-2 text-xs tag rounded-full px-3 py-1 mb-6">
-        <span class="w-1.5 h-1.5 rounded-full bg-teal-300 animate-pulse"></span>
-        YOLOv10 · GRAZPEDWRI-DX · 20,327 صورة
-      </span>
-      <h1 class="text-4xl md:text-5xl font-bold leading-[1.25] mb-5">
-        كشف كسور معصم الأطفال<br>
-        <span class="text-teal-300">من صورة أشعة واحدة</span>
-      </h1>
-      <p class="text-slate-300 text-lg leading-relaxed mb-8 max-w-xl">
-        موديل تعلّم آلي يقرأ صورة الأشعة السينية للمعصم، يحدد مواضع الكسور وغيرها من العلامات،
-        ويرسمها على الصورة مع نسبة ثقة لكل اكتشاف — في ثوانٍ، من المتصفح.
-      </p>
-      <div class="flex flex-wrap items-center gap-3">
-        <a id="demo" href="#demo-link" class="demo-link inline-flex items-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-ink font-bold px-6 py-3.5 transition">
-          <i class="fa-solid fa-cloud-arrow-up"></i> ارفع صورة وابدأ الكشف
-        </a>
-        <a href="https://arxiv.org/abs/2407.15689" target="_blank" rel="noopener"
-           class="inline-flex items-center gap-2 rounded-xl border border-white/15 hover:border-teal-400/50 hover:text-teal-200 px-5 py-3.5 text-sm transition">
-          <i class="fa-solid fa-file-lines"></i> الورقة البحثية
-        </a>
-      </div>
-      <p class="mt-6 text-xs text-slate-400 leading-relaxed max-w-lg">
-        <i class="fa-solid fa-circle-info text-amber-300/80 ml-1"></i>
-        نسخة عرض بحثية للتعليم والتجربة. ليست جهازًا طبيًا ولا بديلًا عن تقييم طبيب الأشعة.
-      </p>
-    </div>
-
-    <div class="relative">
-      <div class="absolute -inset-6 bg-teal-500/10 blur-3xl rounded-full"></div>
-      <figure class="relative rounded-2xl overflow-hidden xray-frame bg-black">
-        <img src="assets/hero-detection.png" alt="صورة أشعة سينية لمعصم طفل مع مواضع الكسر المكتشفة مرسومة عليها" class="w-full h-auto block">
-        <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent p-4 text-xs text-slate-300">
-          صورة من مجموعة GRAZPEDWRI-DX العامة — مواضع كسر بثقة 0.85 و0.83
-        </figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<section class="border-y border-white/5 bg-ink2/60">
-  <div class="max-w-6xl mx-auto px-5 py-10 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-    <div><div class="stat-num text-3xl font-bold text-teal-300">20,327</div><div class="text-xs text-slate-400 mt-1">صورة أشعة في مجموعة البيانات</div></div>
-    <div><div class="stat-num text-3xl font-bold text-teal-300">67,771</div><div class="text-xs text-slate-400 mt-1">مربّع تحديد موثّق يدويًا</div></div>
-    <div><div class="stat-num text-3xl font-bold text-teal-300">9</div><div class="text-xs text-slate-400 mt-1">فئات يكتشفها الموديل</div></div>
-    <div><div class="stat-num text-3xl font-bold text-teal-300">51.9%</div><div class="text-xs text-slate-400 mt-1">mAP@50-95 لأفضل موديل في الورقة</div></div>
-  </div>
-</section>
-
-<section id="classes" class="max-w-6xl mx-auto px-5 py-20">
-  <div class="max-w-2xl mb-10">
-    <h2 class="text-2xl md:text-3xl font-bold mb-3">ما الذي يكشفه؟</h2>
-    <p class="text-slate-400 leading-relaxed">
-      الموديل مدرَّب على تسع فئات من تعليقات أطباء الأشعة في المجموعة، وليس على «كسر / لا كسر» فقط.
-      كل مربّع على الصورة يحمل اسم الفئة ونسبة الثقة.
+<!-- ===================== HERO ===================== -->
+<section id="top" class="relative overflow-hidden border-b border-line">
+  <div class="absolute inset-0 hero-glow"></div>
+  <div class="absolute inset-0 grain opacity-30"></div>
+  <div class="relative max-w-6xl mx-auto px-5 pt-16 pb-14">
+    <p class="text-sm text-teal-300/90 mb-6">عرض بحثي · مفتوح المصدر</p>
+    <h1 class="text-4xl md:text-[3rem] font-bold leading-[1.34] max-w-4xl text-balance">
+      كشف كسور معصم الأطفال في صور الأشعة السينية،
+      <span class="text-teal-300">ومواضع الكسر مرسومة على الصورة</span>
+    </h1>
+    <p class="mt-7 text-lg text-muted leading-[2] max-w-3xl">
+      ارفع صورة أشعة سينية للمعصم، فيكشف الموديل مواضع الكسر وغيرها من العلامات،
+      ويرسمها على الصورة مع نسبة ثقة لكل اكتشاف، ويعرضها في جدول.
+      هذا عمل بحثي، وليس أداة تشخيص.
     </p>
-  </div>
-  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-bone text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">كسر · fracture</h3><p class="text-sm text-slate-400 leading-relaxed">الخط المكسور في العظم، وهو الهدف الأساسي للموديل.</p></div>
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-triangle-exclamation text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">تشوّه عظمي · bone anomaly</h3><p class="text-sm text-slate-400 leading-relaxed">تغيّر في شكل العظم لا يندرج تحت الكسر المباشر.</p></div>
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-circle-dot text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">إصابة عظمية · bone lesion</h3><p class="text-sm text-slate-400 leading-relaxed">منطقة غير طبيعية داخل نسيج العظم.</p></div>
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-bolt text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">جسم غريب · foreign body</h3><p class="text-sm text-slate-400 leading-relaxed">أجسام غريبة مرئية داخل الأنسجة أو على سطحها.</p></div>
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-screwdriver-wrench text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">معدن · metal</h3><p class="text-sm text-slate-400 leading-relaxed">شرائح ومسامير وأسلاك التثبيت المعدنية.</p></div>
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-water text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">تفاعل السِّمحاق · periosteal reaction</h3><p class="text-sm text-slate-400 leading-relaxed">استجابة غلاف العظم، وقد ترافق كسرًا قديمًا أو إصابة.</p></div>
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-arrows-rotate text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">علامة الكبّ · pronator sign</h3><p class="text-sm text-slate-400 leading-relaxed">تغيّر موضع الأنسجة الرخوة مع دوران الساعد.</p></div>
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-droplet text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">تورم الأنسجة الرخوة · soft tissue</h3><p class="text-sm text-slate-400 leading-relaxed">انتفاخ الأنسجة حول موضع الإصابة.</p></div>
-    <div class="card rounded-xl p-5"><i class="fa-solid fa-font text-teal-300 mb-3"></i><h3 class="font-semibold mb-1">نص · text</h3><p class="text-sm text-slate-400 leading-relaxed">الحروف والأرقام المطبوعة على صورة الأشعة نفسها.</p></div>
-  </div>
-</section>
-
-<section id="numbers" class="border-y border-white/5 bg-ink2/50">
-  <div class="max-w-6xl mx-auto px-5 py-20">
-    <div class="grid lg:grid-cols-[1fr_1.2fr] gap-12 items-start">
-      <div>
-        <h2 class="text-2xl md:text-3xl font-bold mb-3">الأرقام — كما في الورقة البحثية</h2>
-        <p class="text-slate-400 leading-relaxed mb-4">
-          هذه النتائج من تقييم الباحثين على مجموعة الاختبار الخاصة بهم (5% من البيانات، 1,016 صورة)،
-          وليست من تشغيل قمنا به على هذا الموقع. أعدنا نشرها كما هي دون تعديل.
-        </p>
-        <p class="text-sm text-slate-500 leading-relaxed">
-          أفضل نتيجة في الورقة: mAP@50-95 = 51.9% مقابل 43.3% لـ YOLOv9-E، أي تحسّن 8.6 نقطة على نفس البيانات.
-        </p>
-        <div class="mt-6 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200/90 leading-relaxed">
-          <i class="fa-solid fa-triangle-exclamation ml-1"></i>
-          mAP رقم يقيس دقة تحديد المربعات على مجموعة الاختبار، ولا يعني «دقة 51.9% في التشخيص».
-          الأداء على صور من أجهزة أو مستشفيات أخرى قد يقل بوضوح.
-        </div>
-      </div>
-      <div class="card rounded-2xl overflow-hidden">
-        <table class="metrics w-full text-sm text-right">
-          <thead class="bg-white/5 text-slate-300">
-            <tr><th class="font-semibold">الموديل</th><th class="font-semibold">mAP@50</th><th class="font-semibold">mAP@50-95</th><th class="font-semibold">F1</th><th class="font-semibold">المعاملات</th></tr>
-          </thead>
-          <tbody class="text-slate-200">
-            <tr><td>YOLOv10-N</td><td class="stat-num">59.5%</td><td class="stat-num">39.1%</td><td class="stat-num">63.0%</td><td class="stat-num">2.7M</td></tr>
-            <tr class="bg-teal-500/10"><td class="font-semibold text-teal-200">YOLOv10-S <span class="text-[11px] text-teal-300/80">(الافتراضي في الديمو)</span></td><td class="stat-num font-semibold">76.1%</td><td class="stat-num font-semibold">51.7%</td><td class="stat-num font-semibold">67.5%</td><td class="stat-num">8.0M</td></tr>
-            <tr class="bg-teal-500/10"><td class="font-semibold text-teal-200">YOLOv10-M <span class="text-[11px] text-teal-300/80">(أفضل نتيجة)</span></td><td class="stat-num font-semibold">75.9%</td><td class="stat-num font-semibold">51.9%</td><td class="stat-num font-semibold">67.8%</td><td class="stat-num">16.5M</td></tr>
-          </tbody>
-        </table>
-        <div class="px-4 py-3 text-[11px] text-slate-500 border-t border-white/5">
-          المصدر: Pediatric Wrist Fracture Detection in X-rays via YOLOv10 Algorithm and Dual Label Assignment System — arXiv:2407.15689
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="max-w-6xl mx-auto px-5 py-20">
-  <h2 class="text-2xl md:text-3xl font-bold mb-10">كيف يعمل الديمو</h2>
-  <div class="grid md:grid-cols-3 gap-5">
-    <div class="card rounded-2xl p-6">
-      <div class="w-10 h-10 rounded-lg bg-teal-500/15 text-teal-300 grid place-items-center mb-4 font-bold">1</div>
-      <h3 class="font-semibold mb-2">ارفع صورة الأشعة</h3>
-      <p class="text-sm text-slate-400 leading-relaxed">صورة سينية للمعصم بصيغة PNG أو JPG. الصورة تُعالَج في ذاكرة الجلسة ولا تُخزَّن على أي سيرفر.</p>
-    </div>
-    <div class="card rounded-2xl p-6">
-      <div class="w-10 h-10 rounded-lg bg-teal-500/15 text-teal-300 grid place-items-center mb-4 font-bold">2</div>
-      <h3 class="font-semibold mb-2">الموديل يقرأ الصورة</h3>
-      <p class="text-sm text-slate-400 leading-relaxed">YOLOv10 يمر على الصورة مرة واحدة ويقترح مربعات لكل فئة فوق حد الثقة الذي تختاره.</p>
-    </div>
-    <div class="card rounded-2xl p-6">
-      <div class="w-10 h-10 rounded-lg bg-teal-500/15 text-teal-300 grid place-items-center mb-4 font-bold">3</div>
-      <h3 class="font-semibold mb-2">اقرأ النتيجة بحذر</h3>
-      <p class="text-sm text-slate-400 leading-relaxed">ترى المربعات مرسومة على الصورة وجدولًا بالفئات ونسب الثقة، وتنزّل الصورة النهائية إن أردت.</p>
-    </div>
-  </div>
-</section>
-
-<section id="data" class="border-y border-white/5 bg-ink2/50">
-  <div class="max-w-6xl mx-auto px-5 py-20 grid lg:grid-cols-2 gap-12 items-center">
-    <div>
-      <h2 class="text-2xl md:text-3xl font-bold mb-4">البيانات: GRAZPEDWRI-DX</h2>
-      <p class="text-slate-300 leading-relaxed mb-4">
-        مجموعة عامة من صور أشعة سينية لمعاصم أطفال جاءوا إلى قسم الطوارئ في مستشفى Graz بالنمسا،
-        مع تعليقات تحديد مواضع من أطباء أشعة، وملف بيانات لكل صورة (العمر، الجنس، الجهة، التصنيف).
-      </p>
-      <ul class="space-y-2 text-sm text-slate-400">
-        <li><i class="fa-solid fa-check text-teal-400 ml-2"></i>20,327 صورة — 67,771 مربّع تحديد</li>
-        <li><i class="fa-solid fa-check text-teal-400 ml-2"></i>متاحة للجميع على figshare برخصة CC BY 4.0</li>
-        <li><i class="fa-solid fa-check text-teal-400 ml-2"></i>تقسيم الورقة: 75% تدريب / 20% تحقق / 5% اختبار</li>
-      </ul>
-      <a href="https://figshare.com/articles/dataset/GRAZPEDWRI-DX/14825193" target="_blank" rel="noopener"
-         class="inline-flex items-center gap-2 mt-6 text-sm text-teal-300 hover:text-teal-200 transition">
-        <i class="fa-solid fa-database"></i> صفحة البيانات على figshare
-        <i class="fa-solid fa-arrow-up-left text-xs"></i>
+    <div class="mt-8 flex flex-wrap items-center gap-3">
+      <a href="#try" class="inline-flex items-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-[#04121a] font-bold px-6 py-3.5 transition">
+        <i class="fa-solid fa-cloud-arrow-up"></i> جرّب صورة الآن
+      </a>
+      <a href="https://arxiv.org/abs/2407.15689" target="_blank" rel="noopener"
+         class="inline-flex items-center gap-2 rounded-xl border border-line hover:border-teal-400/40 hover:text-teal-200 px-5 py-3.5 text-sm transition">
+        <i class="fa-solid fa-file-lines"></i> الورقة البحثية
       </a>
     </div>
-    <figure class="rounded-2xl overflow-hidden border border-white/10 bg-black">
-      <img src="assets/xray-plain.png" alt="صورة أشعة سينية لمعصم طفل من مجموعة GRAZPEDWRI-DX" class="w-full h-auto opacity-90">
-      <figcaption class="p-3 text-[11px] text-slate-500">صورة من المجموعة قبل الكشف — مجموعة بيانات عامة بترخيص CC BY 4.0</figcaption>
-    </figure>
-  </div>
-</section>
 
-<section class="max-w-6xl mx-auto px-5 py-20">
-  <div class="rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] p-7 md:p-9">
-    <h2 class="text-xl md:text-2xl font-bold text-amber-200 mb-4 flex items-center gap-3">
-      <i class="fa-solid fa-shield-heart"></i> حدود الاستخدام — اقرأ هذا قبل أي شيء
-    </h2>
-    <div class="grid md:grid-cols-2 gap-x-10 gap-y-3 text-sm text-amber-100/85 leading-relaxed">
-      <p>• هذا عرض بحثي، وليس جهازًا طبيًا معتمدًا، ولا يُستخدم لأي قرار تشخيصي أو علاجي.</p>
-      <p>• الموديل قد يفوته كسر موجود، وقد يرسم موضعًا لا يوجد به كسر. الخطأ في الاتجاهين وارِد.</p>
-      <p>• الأرقام المنشورة على هذه الصفحة من تقييم الباحثين على مجموعة اختبار مغلقة، وليست ضمانًا للأداء على صورك.</p>
-      <p>• البيانات كلها لأطفال، وأي استخدام حقيقي يحتاج مراجعة طبيب أشعة مختص وإشرافًا أخلاقيًا وتنظيميًا.</p>
-      <p>• الصور التي ترفعها تُعالَج في الجلسة ولا نحتفظ بها — لكن لا ترفع صورًا تحتوي بيانات تعريف شخصية.</p>
-      <p>• الأوزان والموديل منشوران من الباحثين؛ هذا الموقع واجهة عرض فوق عملهما، وليس عملًا أصليًا.</p>
+    <div dir="rtl" class="mt-12 grid sm:grid-cols-3 gap-4">
+      <div class="card rounded-2xl p-6 text-center">
+        <div class="stat-num text-4xl font-bold text-teal-300">20,327</div>
+        <div class="mt-2 text-sm text-muted leading-relaxed">صورة أشعة في مجموعة البيانات<br><span class="text-xs text-slate-500">GRAZPEDWRI-DX · 67,771 مربّع</span></div>
+      </div>
+      <div class="card rounded-2xl p-6 text-center">
+        <div class="stat-num text-4xl font-bold text-teal-300">9</div>
+        <div class="mt-2 text-sm text-muted leading-relaxed">فئات يكشفها الموديل<br><span class="text-xs text-slate-500">كسر، تشوّه، إصابة، جسم غريب…</span></div>
+      </div>
+      <div class="card rounded-2xl p-6 text-center">
+        <div class="stat-num text-4xl font-bold text-teal-300">51.9%</div>
+        <div class="mt-2 text-sm text-muted leading-relaxed">mAP@50-95 لأفضل موديل في الورقة<br><span class="text-xs text-slate-500">(YOLOv10-M، تقييم الباحثين)</span></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="relative overflow-hidden border-t border-white/5">
-  <div class="absolute inset-0 glow opacity-70"></div>
-  <div class="relative max-w-3xl mx-auto px-5 py-20 text-center">
-    <h2 class="text-2xl md:text-3xl font-bold mb-4">جرّبه على صورة</h2>
-    <p class="text-slate-400 mb-8 leading-relaxed">
-      ارفع صورة أشعة سينية للمعصم، أو استخدم إحدى الصور الجاهزة من المجموعة، وشاهد المربعات والثقة لكل اكتشاف.
+<!-- ===================== TRY ===================== -->
+<section id="try" class="anchor max-w-6xl mx-auto px-5 py-16">
+  <h2 class="text-2xl md:text-3xl font-bold mb-3">جرّب صورة</h2>
+  <p class="text-muted leading-relaxed max-w-3xl mb-7">
+    التطبيق يعمل داخل الصفحة، ويبدأ التحميل فور فتحها. أول زيارة بعد فترة سكون قد تستغرق نصف دقيقة تقريبًا
+    حتى يستيقظ التطبيق ويحمّل الأوزان. لو طال الانتظار، افتح التجربة في نافذة مستقلة من الرابط أسفل الصفحة.
+  </p>
+
+  <div class="card-soft rounded-2xl overflow-hidden frame-shadow">
+    <div class="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-line bg-panel2/60">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+        <span class="text-sm font-medium">كشف كسور المعصم <span class="text-muted">— نسخة تجريبية</span></span>
+      </div>
+      <span class="text-xs text-muted">ارفع صورة PNG أو JPG</span>
+    </div>
+    <iframe
+      src="https://wrist-fracture-demo.streamlit.app/?embed=true"
+      title="تطبيق كشف كسور المعصم"
+      loading="lazy"
+      class="w-full block bg-[#0d141c]"
+      style="height: 1050px; border: 0;"
+    ></iframe>
+  </div>
+
+  <p class="mt-4 text-sm text-muted">
+    <i class="fa-solid fa-up-right-from-square text-teal-400 ml-1.5"></i>
+    <a href="https://wrist-fracture-demo.streamlit.app/" target="_blank" rel="noopener" class="text-teal-300 hover:text-teal-200 underline underline-offset-4">
+      افتح التطبيق في نافذة مستقلة
+    </a>
+    — أو استخدم إحدى الصور الجاهزة من المجموعة داخل التطبيق.
+  </p>
+</section>
+
+<!-- ===================== HOW ===================== -->
+<section id="how" class="anchor border-y border-line bg-panel/40">
+  <div class="max-w-6xl mx-auto px-5 py-16">
+    <h2 class="text-2xl md:text-3xl font-bold mb-3">كيف يعمل</h2>
+    <p class="text-muted leading-relaxed max-w-3xl mb-10">
+      كاشف كائنات واحد يمر على الصورة مرة واحدة ويقترح مربعات، وليس مصنِّفًا يعطي حكمًا واحدًا للصورة كلها.
     </p>
-    <a href="#demo-link" class="demo-link inline-flex items-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-ink font-bold px-7 py-4 transition">
-      <i class="fa-solid fa-cloud-arrow-up"></i> افتح الديمو
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="card rounded-2xl p-6">
+        <div class="w-9 h-9 rounded-lg bg-teal-500/12 border border-teal-400/25 text-teal-300 grid place-items-center mb-4 text-sm font-bold">١</div>
+        <h3 class="font-semibold mb-2">الصورة تدخل الشبكة</h3>
+        <p class="text-sm text-muted leading-[1.95]">
+          تُوحَّد الصورة إلى 8-بت RGB (صور الأشعة الأصلية 16-بت، فتُمدَّد إلى النطاق المرئي 1%–99%)،
+          ثم تُصغَّر إلى 640×640 وتدخل موديل YOLOv10.
+        </p>
+      </div>
+      <div class="card rounded-2xl p-6">
+        <div class="w-9 h-9 rounded-lg bg-teal-500/12 border border-teal-400/25 text-teal-300 grid place-items-center mb-4 text-sm font-bold">٢</div>
+        <h3 class="font-semibold mb-2">الموديل يقترح مربعات</h3>
+        <p class="text-sm text-muted leading-[1.95]">
+          لكل فئة من التسع، يقترح الموديل مربعات ونسب ثقة، وتبقى فقط المربعات فوق حد الثقة
+          الذي تختاره من الشريط الجانبي (الافتراضي 0.25).
+        </p>
+      </div>
+      <div class="card rounded-2xl p-6">
+        <div class="w-9 h-9 rounded-lg bg-teal-500/12 border border-teal-400/25 text-teal-300 grid place-items-center mb-4 text-sm font-bold">٣</div>
+        <h3 class="font-semibold mb-2">تقرأ النتيجة بحذر</h3>
+        <p class="text-sm text-muted leading-[1.95]">
+          ترى المربعات مرسومة على الصورة، وجدولًا بالفئة ونسبة الثقة، وتنزّل الصورة النهائية.
+          «لا يوجد كسر» هنا لا ينفي وجود كسر.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== METHOD ===================== -->
+<section id="method" class="anchor max-w-6xl mx-auto px-5 py-16">
+  <h2 class="text-2xl md:text-3xl font-bold mb-3">المنهجية</h2>
+  <p class="text-muted leading-relaxed max-w-3xl mb-10">
+    ما دُرِّب، على أي بيانات، ومن أين جاءت الأرقام. كل ما هنا مأخوذ من الورقة البحثية أو من ملفات المستودع،
+    وما لا نعرفه لم نكتبه.
+  </p>
+
+  <div class="space-y-4">
+    <div class="card rounded-2xl p-6 md:p-7">
+      <div class="flex items-start gap-4">
+        <span class="text-teal-300/70 text-lg font-bold shrink-0">١</span>
+        <div>
+          <h3 class="font-semibold mb-2">البيانات</h3>
+          <p class="text-sm text-muted leading-[1.95]">
+            مجموعة <b class="text-ink">GRAZPEDWRI-DX</b> العامة: 20,327 صورة أشعة سينية لمعاصم أطفال
+            جاءوا إلى قسم الطوارئ في مستشفى Graz بالنمسا، مع 67,771 مربّع تحديد موثّق من أطباء أشعة،
+            وملف بيانات لكل صورة (العمر، الجنس، الجهة، التصنيف). متاحة على figshare برخصة CC BY 4.0.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6 md:p-7">
+      <div class="flex items-start gap-4">
+        <span class="text-teal-300/70 text-lg font-bold shrink-0">٢</span>
+        <div>
+          <h3 class="font-semibold mb-2">التقسيم</h3>
+          <p class="text-sm text-muted leading-[1.95]">
+            واضعو المجموعة لم يوفّروا تقسيمًا جاهزًا، فقسّمها الباحثون عشوائيًا: 15,245 صورة تدريب (75%)،
+            4,066 تحقق (20%)، 1,016 اختبار (5%). التقسيم <b class="text-ink">ليس موثّقًا على مستوى المريض</b>،
+            فقد تقع صورتان للمريض نفسه في التدريب والاختبار، وحينها تكون الأرقام أعلى من الحقيقة.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6 md:p-7">
+      <div class="flex items-start gap-4">
+        <span class="text-teal-300/70 text-lg font-bold shrink-0">٣</span>
+        <div>
+          <h3 class="font-semibold mb-2">ما دُرِّب</h3>
+          <p class="text-sm text-muted leading-[1.95]">
+            YOLOv10 بأحجامه المختلفة (N/S/M/L/X) على الفئات التسع، مع استراتيجية إسناد تسميات مزدوجة
+            (Dual Label Assignment) قارنها الباحثون بالنسخة الأصلية. الإطار: PyTorch + ultralytics.
+            <b class="text-ink">لم نُعِد تدريب أي موديل</b>؛ هذا العرض يستخدم الأوزان المنشورة كما هي.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6 md:p-7">
+      <div class="flex items-start gap-4">
+        <span class="text-teal-300/70 text-lg font-bold shrink-0">٤</span>
+        <div>
+          <h3 class="font-semibold mb-2">الأوزان والتحقق منها</h3>
+          <p class="text-sm text-muted leading-[1.95]">
+            الأوزان غير محفوظة في المستودع، بل تُحمَّل عند أول تشغيل من سجل الأوزان المنشور من الباحثين
+            على figshare. قبل أي تنبؤ يتحقق التطبيق من حجم الملف وبصمة SHA-256 وأسماء الفئات التسع،
+            وأي اختلاف يوقف التنبؤ برسالة واضحة بدل عرض نتيجة غير موثوقة.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6 md:p-7">
+      <div class="flex items-start gap-4">
+        <span class="text-teal-300/70 text-lg font-bold shrink-0">٥</span>
+        <div>
+          <h3 class="font-semibold mb-2">كيف قِيسَت الأرقام</h3>
+          <p class="text-sm text-muted leading-[1.95]">
+            كل الأرقام في هذا الموقع من <b class="text-ink">تقييم الباحثين</b> على مجموعة الاختبار الخاصة بهم
+            (1,016 صورة)، وليست من تشغيل أجريناه بأنفسنا. أعدنا نشرها كما وردت في الورقة دون تعديل،
+            ولم نضف أي رقم من عندنا.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== NUMBERS ===================== -->
+<section id="numbers" class="anchor border-y border-line bg-panel/40">
+  <div class="max-w-6xl mx-auto px-5 py-16">
+    <h2 class="text-2xl md:text-3xl font-bold mb-3">الأرقام، كما نُشرت</h2>
+    <p class="text-muted leading-relaxed max-w-3xl mb-10">
+      نتائج تقييم الورقة على مجموعة الاختبار. mAP يقيس دقة تحديد المربعات، ولا يعني «دقة تشخيص».
+    </p>
+
+    <div class="grid lg:grid-cols-2 gap-4">
+      <div class="card-soft rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-line">
+          <h3 class="font-semibold">أحجام YOLOv10</h3>
+          <p class="text-xs text-muted mt-1">GRAZPEDWRI-DX · 1,016 صورة اختبار</p>
+        </div>
+        <table class="nums w-full text-sm text-right">
+          <thead class="text-muted bg-white/[.03]">
+            <tr>
+              <th class="font-medium">الموديل</th>
+              <th class="font-medium">mAP@50</th>
+              <th class="font-medium">mAP@50-95</th>
+              <th class="font-medium">F1</th>
+              <th class="font-medium">المعاملات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>YOLOv10-N</td><td class="num">59.5%</td><td class="num">39.1%</td><td class="num">63.0%</td><td class="num">2.7M</td></tr>
+            <tr class="bg-teal-500/[.07]"><td class="text-teal-200 font-medium">YOLOv10-S</td><td class="num text-teal-100 font-semibold">76.1%</td><td class="num text-teal-100 font-semibold">51.7%</td><td class="num text-teal-100 font-semibold">67.5%</td><td class="num">8.0M</td></tr>
+            <tr class="bg-teal-500/[.07]"><td class="text-teal-200 font-medium">YOLOv10-M</td><td class="num text-teal-100 font-semibold">75.9%</td><td class="num text-teal-100 font-semibold">51.9%</td><td class="num text-teal-100 font-semibold">67.8%</td><td class="num">16.5M</td></tr>
+            <tr><td>YOLOv10-L</td><td class="num">70.9%</td><td class="num">46.6%</td><td class="num">68.7%</td><td class="num">25.7M</td></tr>
+            <tr><td>YOLOv10-X</td><td class="num">76.2%</td><td class="num">48.2%</td><td class="num">69.8%</td><td class="num">31.6M</td></tr>
+          </tbody>
+        </table>
+        <p class="px-5 py-3 text-[11px] text-slate-500 border-t border-line leading-relaxed">
+          الموديلات المتاحة في التطبيق: N وS (الافتراضي) وM.
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        <div class="card-soft rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-line">
+            <h3 class="font-semibold">المقارنة مع YOLOv9</h3>
+            <p class="text-xs text-muted mt-1">نفس البيانات · نفس التقسيم</p>
+          </div>
+          <table class="nums w-full text-sm text-right">
+            <thead class="text-muted bg-white/[.03]">
+              <tr><th class="font-medium">الموديل</th><th class="font-medium">mAP@50-95</th><th class="font-medium">mAP@50</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>YOLOv9-C</td><td class="num">42.7%</td><td class="num">65.3%</td></tr>
+              <tr><td>YOLOv9-E</td><td class="num">43.3%</td><td class="num">65.5%</td></tr>
+              <tr class="bg-teal-500/[.07]"><td class="text-teal-200 font-medium">YOLOv10-M</td><td class="num text-teal-100 font-semibold">51.9%</td><td class="num text-teal-100 font-semibold">75.9%</td></tr>
+            </tbody>
+          </table>
+          <p class="px-5 py-3 text-[11px] text-slate-500 border-t border-line leading-relaxed">
+            أفضل نتيجة في الورقة تتفوّق على YOLOv9-E بـ 8.6 نقطة في mAP@50-95.
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-amber-400/25 bg-amber-400/[.05] p-5 text-sm text-amber-100/85 leading-[1.95]">
+          <i class="fa-solid fa-triangle-exclamation ml-1.5 text-amber-300"></i>
+          الأداء على صور من أجهزة أو مستشفيات أخرى قد يقل بوضوح: المجموعة من مركز واحد،
+          والتباين والمقاس والاتجاه تختلف بين الأجهزة.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== LIMITS ===================== -->
+<section id="limits" class="anchor max-w-6xl mx-auto px-5 py-16">
+  <h2 class="text-2xl md:text-3xl font-bold mb-8">ما لا يفعله هذا العرض</h2>
+  <div class="rounded-2xl border border-amber-400/20 bg-amber-400/[.04] p-7 md:p-8">
+    <ul class="space-y-3.5 text-sm text-amber-100/85 leading-[1.95]">
+      <li><i class="fa-solid fa-circle-minus text-amber-300/80 ml-2"></i>ليس جهازًا طبيًا ولا أداة تشخيص، ولا يصحّ استخدامه في أي قرار سريري. هو عرض بحثي لكيف يعمل كاشف كائنات على صور الأشعة.</li>
+      <li><i class="fa-solid fa-circle-minus text-amber-300/80 ml-2"></i>قد يفوته كسر موجود، وقد يرسم موضعًا لا يوجد به كسر. الخطأ في الاتجاهين وارد، ولهذا لا يصحّ الاعتماد عليه للطمأنة.</li>
+      <li><i class="fa-solid fa-circle-minus text-amber-300/80 ml-2"></i>مدرَّب على مجموعة واحدة (GRAZPEDWRI-DX) لأطفال، ولا يوجد تحقق خارجي على بيانات من مركز آخر.</li>
+      <li><i class="fa-solid fa-circle-minus text-amber-300/80 ml-2"></i>التقسيم غير موثّق على مستوى المريض، فقد تكون صور المريض نفسه في التدريب والاختبار، والأرقام عندئذ أعلى من الحقيقة.</li>
+      <li><i class="fa-solid fa-circle-minus text-amber-300/80 ml-2"></i>الأرقام من تقييم الباحثين، ولم نُعِد التقييم بأنفسنا ولا نضمن أداءً مشابهًا على صورك.</li>
+      <li><i class="fa-solid fa-circle-minus text-amber-300/80 ml-2"></i>الصور التي ترفعها تُعالَج في ذاكرة الجلسة ولا تُخزَّن — لكن لا ترفع صورًا تحتوي بيانات تعريف شخصية.</li>
+    </ul>
+  </div>
+
+  <div class="mt-8 flex flex-wrap items-center gap-3 text-sm">
+    <a href="https://arxiv.org/abs/2407.15689" target="_blank" rel="noopener"
+       class="inline-flex items-center gap-2 rounded-lg border border-line hover:border-teal-400/40 hover:text-teal-200 px-4 py-2.5 transition">
+      <i class="fa-solid fa-file-lines"></i> الورقة البحثية
+    </a>
+    <a href="https://figshare.com/articles/dataset/GRAZPEDWRI-DX/14825193" target="_blank" rel="noopener"
+       class="inline-flex items-center gap-2 rounded-lg border border-line hover:border-teal-400/40 hover:text-teal-200 px-4 py-2.5 transition">
+      <i class="fa-solid fa-database"></i> مجموعة البيانات
+    </a>
+    <a href="https://github.com/khaled-ali66/wrist-fracture-detection" target="_blank" rel="noopener"
+       class="inline-flex items-center gap-2 rounded-lg border border-line hover:border-teal-400/40 hover:text-teal-200 px-4 py-2.5 transition">
+      <i class="fa-brands fa-github"></i> الكود
     </a>
   </div>
 </section>
 
-<footer class="border-t border-white/5 bg-ink2/60">
-  <div class="max-w-6xl mx-auto px-5 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+<!-- ===================== FOOTER ===================== -->
+<footer class="border-t border-line bg-panel/60">
+  <div class="max-w-6xl mx-auto px-5 py-8 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-slate-500">
     <p>عرض بحثي مبني على موديل YOLOv10 مدرَّب على مجموعة GRAZPEDWRI-DX العامة. ليس أداة تشخيص طبي.</p>
-    <p class="flex items-center gap-4">
-      <a href="https://arxiv.org/abs/2407.15689" target="_blank" rel="noopener" class="hover:text-teal-300 transition">الورقة</a>
-      <a href="https://figshare.com/articles/dataset/GRAZPEDWRI-DX/14825193" target="_blank" rel="noopener" class="hover:text-teal-300 transition">البيانات</a>
-      <a href="#repo" id="repo-link" target="_blank" rel="noopener" class="hover:text-teal-300 transition">الكود</a>
-    </p>
+    <p class="num text-slate-600">YOLOv10 · GRAZPEDWRI-DX · arXiv:2407.15689</p>
   </div>
 </footer>
 
-<script>
-  // الروابط تُضبط بعد النشر
-  const DEMO_URL = "https://wrist-fracture-demo.streamlit.app";
-  const REPO_URL = "https://github.com/khaled-ali66/wrist-fracture-detection";
-  document.querySelectorAll('.demo-link').forEach(a => { a.setAttribute('href', DEMO_URL); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); });
-  document.getElementById('repo-link').setAttribute('href', REPO_URL);
-
-</script>
 </body>
 </html>
